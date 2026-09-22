@@ -1,0 +1,52 @@
+/*
+ * Polar vantage - what this page adds to the shared design system.
+ *
+ * The header, the navigation strip, the figure card, the control bar, the
+ * readout, the hover chip and the dock are all shared, so only two things
+ * are left here: the Sun's own colours, which no other page draws, and the
+ * few canvas-specific rules the four views need.
+ *
+ * Every colour is a role token so the canvases can read it back through
+ * getComputedStyle and repaint themselves when the theme changes: the
+ * drawing code never hard-codes a hex value.
+ */
+
+:root {
+  --sun-core: #fff3d0;
+  --sun-mid: #f5c14e;
+  --sun-edge: #d98b1c;
+}
+
+:root[data-theme="dark"] {
+  --sun-core: #fff3d0;
+  --sun-mid: #f0b93f;
+  --sun-edge: #c47c14;
+}
+
+/* ------------------------------------------------------------- the views */
+
+/* Four canvases of very different natures - a 3-D deck, a nomogram, a
+ * timeline and a map - are given one resting height apiece in the template.
+ * Expanded, the shared rule hands the stage whatever the window has left. */
+.stage canvas {
+  cursor: grab;
+}
+
+.stage canvas:active {
+  cursor: grabbing;
+}
+
+/* The epoch scrubber is the only slider on either page. It belongs to the
+   deck, and it is given room to be dragged accurately. */
+.controls input[type="range"] {
+  cursor: ew-resize;
+}
+
+/* The canvas hover chip carries the same content, in the same order, on the
+ * same surface as the SVG pages' `.tooltip`. It keeps its own placement: a
+ * canvas has no per-mark element to hang a transform off, so the script
+ * positions it by measured corner and flips it around the pointer near an
+ * edge. Everything else about it is shared. */
+.canvas-tip {
+  z-index: 5;
+}

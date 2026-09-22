@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EUI polar browser moved</title>
+<script>
+(function () {
+  var hash = window.location.hash || "";
+  if (/^#hrilya_/.test(hash)) {
+      hash = hash.replace(/^#hrilya_/, '#hrilya1216_');
+    }
+  var target = new URL("../eui_SequenceWeb/index.html", window.location.href);
+  target.search = "?population=polar";
+  target.hash = hash;
+  window.location.replace(target.href);
+}());
+</script>
+</head>
+<body>
+<p>This browser moved to
+<a href="../eui_SequenceWeb/index.html?population=polar">EUI polar candidates</a>.
+</p>
+</body>
+</html>

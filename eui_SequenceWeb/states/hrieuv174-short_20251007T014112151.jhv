@@ -1,0 +1,205 @@
+{
+  "org.helioviewer.jhv.state": {
+    "multiview": false,
+    "showCorona": true,
+    "plugins": {
+      "EVEPlugin": {
+        "selectedAxis": {
+          "startTime": "2025-10-07T01:41:12.151",
+          "endTime": "2025-10-07T01:42:12.151"
+        },
+        "locked": false
+      },
+      "PfssPlugin": {},
+      "SWEKPlugin": {}
+    },
+    "refresh": false,
+    "annotations": {
+      "annotateables": [],
+      "activeIndex": -1
+    },
+    "tracking": false,
+    "annotationMode": "Cross",
+    "differentialRotation": false,
+    "imageLayers": [
+      {
+        "data": {
+          "APIRequest": {
+            "sourceId": 502,
+            "server": "ROB",
+            "startTime": "2025-10-07T01:41:12.151",
+            "endTime": "2025-10-07T01:42:12.151",
+            "cadence": -100
+          },
+          "imageParams": {
+            "slitLeft": 0,
+            "enhanced": 0,
+            "sharpen": 0,
+            "differenceMode": "None",
+            "color": {
+              "red": true,
+              "green": true,
+              "blue": true
+            },
+            "invert": false,
+            "brightScale": 1,
+            "blend": 0.5,
+            "innerMask": 0,
+            "brightOffset": 0,
+            "slitRight": 1,
+            "opacity": 1
+          }
+        },
+        "name": "EUI HRI-EUV 174",
+        "className": "org.helioviewer.jhv.layers.ImageLayer",
+        "enabled": true,
+        "master": true
+      }
+    ],
+    "timelines": [
+      {
+        "data": {
+          "colormap": "Spectral"
+        },
+        "name": "Callisto Radiogram",
+        "className": "org.helioviewer.jhv.timelines.radio.RadioData",
+        "enabled": false
+      },
+      {
+        "data": {},
+        "name": "SWEK Events",
+        "className": "org.helioviewer.jhv.plugins.swek.EventTimelineLayer",
+        "enabled": true
+      }
+    ],
+    "layers": [
+      {
+        "data": {
+          "mode": "Location",
+          "location": {
+            "syncInterval": true,
+            "objects": [
+              "Earth"
+            ],
+            "relativeLongitude": false,
+            "frame": "SOLO_IAU_SUN_2009"
+          },
+          "camera": {
+            "translation": [
+              0,
+              0
+            ],
+            "fov": 0.033442313293307734,
+            "dragRotation": [
+              1,
+              0,
+              0,
+              0
+            ]
+          },
+          "equatorial": {
+            "syncInterval": true,
+            "objects": [
+              "Earth"
+            ],
+            "relativeLongitude": false,
+            "frame": "SOLO_HCI"
+          }
+        },
+        "name": "Viewpoint",
+        "className": "org.helioviewer.jhv.layers.ViewpointLayer",
+        "enabled": false
+      },
+      {
+        "data": {},
+        "name": "Connection",
+        "className": "org.helioviewer.jhv.layers.ConnectionLayer",
+        "enabled": false
+      },
+      {
+        "data": {
+          "showLabels": true,
+          "lonStep": 15,
+          "latStep": 20,
+          "showRadial": false,
+          "showAxis": true,
+          "type": "Viewpoint"
+        },
+        "name": "Grid",
+        "className": "org.helioviewer.jhv.layers.GridLayer",
+        "enabled": true
+      },
+      {
+        "data": {
+          "Solar Orbiter": {
+            "centerY": 0,
+            "PHI/FDT": false,
+            "EUI/FSI": false,
+            "centerX": 0,
+            "PHI/HRT": false,
+            "STIX": false,
+            "SPICE": false,
+            "Metis": false,
+            "EUI/HRI": false
+          },
+          "Earth orbit": {
+            "centerY": 0,
+            "SWAP": false,
+            "centerX": 0,
+            "HMI": false,
+            "AIA": false,
+            "ASPIICS": false
+          },
+          "STEREO Ahead": {
+            "centerY": 0,
+            "EUVI": false,
+            "COR2": false,
+            "COR1": false,
+            "centerX": 0
+          }
+        },
+        "name": "FOV",
+        "className": "org.helioviewer.jhv.layers.FOVLayer",
+        "enabled": false
+      },
+      {
+        "data": {
+          "top": false,
+          "extra": false,
+          "scale": 100
+        },
+        "name": "Timestamp",
+        "className": "org.helioviewer.jhv.layers.TimestampLayer",
+        "enabled": true
+      },
+      {
+        "data": {
+          "scale": 10
+        },
+        "name": "Miniview",
+        "className": "org.helioviewer.jhv.layers.MiniviewLayer",
+        "enabled": true
+      },
+      {
+        "data": {
+          "icons": true
+        },
+        "name": "SWEK Events",
+        "className": "org.helioviewer.jhv.plugins.swek.SWEKLayer",
+        "enabled": true
+      },
+      {
+        "data": {
+          "fixedColor": false,
+          "detail": 0,
+          "radius": 2.5
+        },
+        "name": "PFSS Model",
+        "className": "org.helioviewer.jhv.plugins.pfss.PfssLayer",
+        "enabled": false
+      }
+    ],
+    "time": "2025-10-07T01:41:42.151",
+    "projection": "Orthographic"
+  }
+}

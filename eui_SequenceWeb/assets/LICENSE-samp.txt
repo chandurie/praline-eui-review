@@ -1,0 +1,43 @@
+samp.js - a JavaScript module for connecting to VO SAMP hubs
+============================================================
+
+Written in 2013 by Mark Taylor.
+
+Distributed under the CC0 Public Domain Dedication,
+<http://creativecommons.org/publicdomain/zero/1.0/>. To the extent possible
+under law, the author(s) have dedicated all copyright and related and
+neighboring rights to this software to the public domain worldwide. This
+software is distributed without any warranty.
+
+Upstream project: http://astrojs.github.com/sampjs/
+
+Provenance in this repository
+-----------------------------
+
+`assets/samp.js` was obtained on 2026-07-31 from the copy served alongside the
+SIDC EUI JHelioviewer state index:
+
+    https://www.sidc.be/EUI/data/states/lib/samp.js
+
+It is vendored so the generated HRI EUV polar-sequence page keeps working
+offline and without a content delivery network.
+
+Local modification
+------------------
+
+One change was made to the upstream file: the trailing
+
+    module.exports = { samp }
+
+statement was wrapped in a `typeof module !== "undefined"` guard so the file
+loads cleanly as a plain browser script as well as under CommonJS. No other
+line was altered.
+
+How the page uses it
+--------------------
+
+The page speaks the SAMP Web Profile to a hub on `localhost:21012`, which a
+running JHelioviewer provides. Clicking a sequence broadcasts a
+`jhv.load.state` message carrying the URL of that sequence's JHelioviewer
+state file. When no hub answers, the page falls back to downloading the same
+state file.

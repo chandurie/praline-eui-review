@@ -1,0 +1,2883 @@
+/*
+ * PRALINE sequence browsers - the shared design system.
+ *
+ * Two pages are published from this stylesheet: EUI Sequence Web, the
+ * frame-level catalogue, and Polar Vantage, the mission-scale geometry view.
+ * They are two tiers of one instrument, so everything a reader learns on one
+ * has to still be true on the other: the same header and navigation, the same
+ * figure card, the same control bar, the same readout strip, the same dock,
+ * and one colour role table under all of it.
+ *
+ * Colour is declared once as role tokens and re-declared for the dark
+ * surface. Nothing in either page hard-codes a hex value - the Vantage
+ * canvases read these tokens back through getComputedStyle so that a theme
+ * switch repaints the drawings too, which is why token *names* are contract
+ * and must not be renamed without changing that code.
+ *
+ * What each page adds on top of this file is only what that page alone needs.
+ */
+
+/* ==================================================================
+   1. Tokens
+   ================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Surfaces run from the page ground up to the raised card. `surface-1` is
+     the card a figure is drawn on, and the canvases read it as their own
+     background, so it must stay the lightest structural surface. */
+  --surface-0: #f2f1ed;
+  --surface-1: #ffffff;
+  --surface-2: #f0eee9;
+  --surface-sunk: #e6e3db;
+
+  --text-primary: #14130f;
+  --text-secondary: #4f4e49;
+  --text-muted: #78766f;
+
+  --line: #dedbd2;
+  --line-strong: #c2beb2;
+
+  /* The two candidate series: validated categorical slots 1 and 2. Every
+     other colour on the page is ink, surface, or line work that has to stay
+     recessive next to the data. */
+  --series-north: #2a78d6;
+  --series-south: #eb6834;
+  /* Orbit-context curves, drawn under the candidates. */
+  --series-context-earth: #2c6f91;
+  --series-context-stereo: #b06a20;
+  /* Reference geometry - the ecliptic, the +/-7.25 degree limit, the section
+     labels. A desaturated brass that is clear of both candidate hues and is
+     always drawn dashed, so hue is never the only cue. */
+  --series-ecliptic: #8a7743;
+  --series-ecliptic-soft: rgba(138, 119, 67, 0.13);
+
+  /* Lighter and deeper, the two steps Polar Vantage shades a candidate's
+     product colour by to say which pole it points at. Neutral here so the
+     key shows the step itself rather than one product's hue, and mixed by
+     the same amounts the canvases apply: the step taken away from this
+     surface is the larger one, so neither sinks into the background. */
+  --pole-shade-north: color-mix(in srgb, var(--text-muted) 78%, #ffffff);
+  --pole-shade-south: color-mix(in srgb, var(--text-muted) 66%, #000000);
+
+  --accent: #1f6fd0;
+  --accent-ink: #ffffff;
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 38%, transparent);
+  --good: #1b7f4b;
+  --good-ink: #145c36;
+  --warn: #a45b00;
+  --alert: #b3261e;
+  --alert-ink: #7f1d17;
+
+  --shadow-card: 0 1px 2px rgba(20, 19, 15, 0.05),
+    0 10px 30px -14px rgba(20, 19, 15, 0.22);
+  --shadow-raised: 0 2px 4px rgba(20, 19, 15, 0.07),
+    0 18px 44px -20px rgba(20, 19, 15, 0.32);
+  --shadow-pop: 0 12px 48px rgba(16, 16, 16, 0.24);
+
+  --radius-s: 7px;
+  --radius-m: 11px;
+  --radius-l: 16px;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    monospace;
+
+  --max-width: 1520px;
+  /* The sticky navigation strip. Section anchors, the sticky filter bar and
+     the sticky table head all measure down from this one number. */
+  --nav-h: 50px;
+  /* Room the fixed dock takes at the foot of the window. Each page measures
+     its own dock and writes this back, because the dock is empty until a
+     sequence is held and wraps onto a second row on a narrow window. */
+  --dock-space: 0px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-0: #100f0e;
+  --surface-1: #1a1918;
+  --surface-2: #232220;
+  --surface-sunk: #0b0b0a;
+
+  --text-primary: #f7f6f2;
+  --text-secondary: #c3c2b7;
+  --text-muted: #8e8d84;
+
+  --line: #33322e;
+  --line-strong: #4c4b45;
+
+  --series-north: #4e93ea;
+  --series-south: #de6c2e;
+  --series-context-earth: #67aecd;
+  --series-context-stereo: #d9a25c;
+  --series-ecliptic: #b39a5e;
+  --series-ecliptic-soft: rgba(179, 154, 94, 0.15);
+
+  --pole-shade-north: color-mix(in srgb, var(--text-muted) 66%, #ffffff);
+  --pole-shade-south: color-mix(in srgb, var(--text-muted) 78%, #000000);
+
+  --accent: #4e93ea;
+  --accent-ink: #06121f;
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 46%, transparent);
+  --good: #43b581;
+  --good-ink: #8ad9b3;
+  --warn: #e0a54a;
+  --alert: #ff8b7e;
+  --alert-ink: #ffb3aa;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5),
+    0 12px 32px -16px rgba(0, 0, 0, 0.7);
+  --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.55),
+    0 20px 50px -22px rgba(0, 0, 0, 0.8);
+  --shadow-pop: 0 16px 56px rgba(0, 0, 0, 0.6);
+}
+
+/* ==================================================================
+   2. Base
+   ================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Author-level display rules such as `.btn { display: inline-flex; }` must
+ * never override the HTML hidden state. */
+[hidden] {
+  display: none !important;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  /* The page reserves exactly the room the dock takes - none at all while
+     nothing is held. Both pages measure it; neither guesses a height. */
+  padding-bottom: var(--dock-space, 0px);
+  background: var(--surface-0);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+}
+
+a {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 0 0 var(--radius-s) 0;
+  z-index: 60;
+}
+
+.skip-link:focus {
+  left: 0;
+  top: 0;
+}
+
+.shell {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 clamp(16px, 3vw, 36px);
+}
+
+/* Every anchored section clears the sticky navigation strip. */
+[id] {
+  scroll-margin-top: calc(var(--nav-h) + 14px);
+}
+
+/* ==================================================================
+   3. Masthead and navigation
+   ================================================================== */
+
+.masthead {
+  position: relative;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--line);
+  isolation: isolate;
+}
+
+/* A single soft wash behind the title: the accent on one side, the reference
+ * brass on the other. It is the only decorative gradient in either page, and
+ * it never sits behind data. */
+.masthead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      120% 190% at 8% -60%,
+      color-mix(in srgb, var(--accent) 15%, transparent) 0%,
+      transparent 60%
+    ),
+    radial-gradient(
+      95% 160% at 92% -45%,
+      color-mix(in srgb, var(--series-ecliptic) 17%, transparent) 0%,
+      transparent 58%
+    );
+  pointer-events: none;
+}
+
+.masthead__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: clamp(20px, 3vw, 32px) 0 clamp(18px, 2.2vw, 26px);
+}
+
+.masthead__identity {
+  flex: 1 1 460px;
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0 0 7px;
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 650;
+}
+
+/* The identity mark: the Sun as this inventory draws it everywhere else. */
+.masthead .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.masthead .eyebrow::before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  flex: none;
+  background: radial-gradient(
+    circle at 34% 30%,
+    #fff3d0 0%,
+    #f0b93f 42%,
+    #c47c14 100%
+  );
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-ecliptic) 22%, transparent);
+}
+
+.masthead h1 {
+  font-size: clamp(26px, 3.4vw, 38px);
+  letter-spacing: -0.022em;
+}
+
+.lede {
+  margin: 10px 0 0;
+  max-width: 66ch;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+}
+
+/* `0 1 auto` rather than `0 0 auto`: on a narrow window the row has to be
+   allowed to give up its width, or it wraps nothing and pushes the page
+   sideways instead. */
+.masthead__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  padding-top: 4px;
+}
+
+/* --------------------------------------------------------------- nav bar */
+
+/*
+ * The one strip that is always on the screen. It carries the two browsers
+ * and the sections of the page being read, so neither page can strand a
+ * reader half a mission-length of scrolling from its own controls.
+ */
+.product-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-2) 86%, transparent);
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+}
+
+.product-nav__inner {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: calc(var(--nav-h) - 2px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.product-nav__inner::-webkit-scrollbar {
+  display: none;
+}
+
+.product-nav__label {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* The two browsers, drawn as one switch: which tier is being read is the
+   first thing the strip has to answer. */
+.product-nav__group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-sunk);
+}
+
+.product-nav__sections {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin-left: auto;
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+
+.product-nav a {
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 580;
+  padding: 6px 13px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.product-nav a:hover {
+  background: color-mix(in srgb, var(--surface-1) 70%, transparent);
+  color: var(--text-primary);
+}
+
+.product-nav__link[aria-current="page"] {
+  background: var(--surface-1);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+/* Set by the shared shell script as the reader passes each section. It is
+   an additive hint: without the script the links still work, unmarked. */
+.product-nav__sections a[data-active="true"] {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+/* ==================================================================
+   4. Controls
+   ================================================================== */
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  padding: 7px 13px;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease,
+    color 0.14s ease, transform 0.1s ease;
+}
+
+a.btn {
+  color: var(--text-primary);
+}
+
+.btn:hover {
+  background: var(--surface-2);
+  border-color: var(--text-muted);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn[disabled] {
+  opacity: 0.45;
+  cursor: default;
+  pointer-events: none;
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn--primary:hover {
+  background: var(--accent);
+  filter: brightness(1.09);
+  border-color: var(--accent);
+}
+
+.btn--ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--text-secondary);
+}
+
+.btn--ghost:hover {
+  color: var(--text-primary);
+}
+
+.btn--small {
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
+/*
+ * The chip: the control both pages use inside a figure's own control bar.
+ * It is deliberately quieter than `.btn` - a figure carries a dozen of them
+ * and none of them may compete with the drawing underneath.
+ */
+.chip {
+  appearance: none;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.4;
+  padding: 5px 10px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-secondary);
+  border-radius: var(--radius-s);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.chip:hover {
+  color: var(--text-primary);
+  border-color: var(--text-secondary);
+}
+
+/* Engaged reads as the accent rather than as page ink: a control bar can
+   have half its chips pressed at once, and a row of solid black blocks
+   outweighs the figure it belongs to. */
+.chip[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.chip[disabled] {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.chip--icon {
+  min-width: 28px;
+  padding: 5px 7px;
+  text-align: center;
+}
+
+/* A chip that switches one product on or off carries that product's key, so
+   the control and the marks it governs are the same thing to look at. */
+.chip--product {
+  display: inline-flex;
+  align-items: center;
+}
+
+.chip__key {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+  flex: none;
+  margin-right: 7px;
+}
+
+.chip__key--square {
+  border-radius: 2px;
+}
+
+/* Off reads as off at the key rather than by dimming the whole chip, the
+   way the sequence browser's product filter does. */
+.chip[aria-pressed="false"] .chip__key {
+  opacity: 0.35;
+}
+
+/* `Show all` sits at the end of a product row on both pages: a plain click
+   isolates, so the way back to all of them belongs beside the chips that
+   took it away. Dashed and quiet, because it is an escape rather than a
+   seventh product - and gone entirely when there is nothing to escape. */
+.chip--reset {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+.chip--reset[hidden] {
+  display: none;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 560;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.pill__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex: none;
+}
+
+.pill[data-state="live"] {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 45%, transparent);
+  background: color-mix(in srgb, var(--good) 9%, var(--surface-1));
+}
+
+.pill[data-state="live"] .pill__dot {
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent);
+}
+
+.pill[data-state="offline"] .pill__dot {
+  background: var(--text-muted);
+}
+
+/*
+ * "blocked" is offline after the page has stopped asking. It is not a worse
+ * state than offline — on a public origin the two are indistinguishable from
+ * the page's side, since a browser that refuses the loopback request and a
+ * viewer that is not running both answer nothing. So it keeps the muted dot
+ * and only adds the affordance that matters: the badge can be clicked to ask
+ * again, once the reader has started JHelioviewer or granted the permission.
+ */
+.pill[data-state="blocked"] .pill__dot {
+  background: var(--text-muted);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-muted) 16%, transparent);
+}
+
+.pill[role="button"] {
+  cursor: pointer;
+}
+
+.pill[role="button"]:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.pill[role="button"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  overflow: hidden;
+  background: var(--surface-1);
+}
+
+.segmented button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--text-secondary);
+  padding: 7px 13px;
+  cursor: pointer;
+  min-height: 34px;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.segmented button:hover {
+  color: var(--text-primary);
+  background: var(--surface-2);
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--line);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 680;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.field select,
+.field input {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 450;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text-primary);
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  padding: 7px 10px;
+  min-height: 34px;
+  width: 100%;
+  min-width: 0;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.field select:hover,
+.field input:hover {
+  border-color: var(--text-muted);
+}
+
+.field select:focus-visible,
+.field input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ==================================================================
+   5. Explanatory panels
+   ================================================================== */
+
+.panel {
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  border-radius: var(--radius-l);
+  padding: clamp(18px, 2.4vw, 28px);
+  margin: 22px 0 0;
+  box-shadow: var(--shadow-card);
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+.panel h2 {
+  font-size: 15px;
+  margin-bottom: 10px;
+  letter-spacing: 0.01em;
+}
+
+.panel h2:not(:first-child) {
+  margin-top: 22px;
+}
+
+.panel__grid {
+  display: grid;
+  gap: 24px 38px;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+.panel p,
+.panel li {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+.panel p {
+  margin: 8px 0 0;
+}
+
+.panel ol,
+.panel ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.panel li + li {
+  margin-top: 5px;
+}
+
+.panel code,
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  background: var(--surface-sunk);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--text-primary);
+}
+
+.transport-notice {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  background: color-mix(in srgb, var(--warn) 5%, var(--surface-1));
+}
+
+/* A caution about the data itself: something in the release that a reader
+ * would otherwise use and should not.
+ *
+ * Red, and the only red on either page. `--warn` is the amber the transport
+ * notice already uses for "you are missing a convenience"; this is a
+ * different claim - "this observation is not usable" - and it has to carry
+ * further than a paragraph of prose. It is deliberately not any product's
+ * hue: hue means the product on both pages, and this is a block of text
+ * rather than a mark, so the two encodings never meet on the same object. */
+.caution {
+  border-left: 3px solid var(--alert);
+  background: color-mix(in srgb, var(--alert) 7%, transparent);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  padding: 10px 12px;
+  color: var(--alert-ink);
+}
+
+/* The same block in green: a definition a reader will come back for, rather
+ * than a warning. Two roles, one shape, so a page can carry both without
+ * either turning into decoration - and never more than these two, or the
+ * colour stops meaning anything. */
+.note {
+  border-left: 3px solid var(--good);
+  background: color-mix(in srgb, var(--good) 7%, transparent);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  padding: 10px 12px;
+}
+
+/* `.panel p` and `.view__sub` set the prose colour for the blocks these sit
+   inside, at the same specificity, so each has to state its own. */
+p.caution {
+  color: var(--alert-ink);
+}
+
+p.note {
+  color: var(--good-ink);
+}
+
+.caution strong {
+  color: var(--alert);
+}
+
+.note strong {
+  color: var(--good);
+}
+
+.caution code,
+.note code {
+  color: inherit;
+}
+
+.transport-notice__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 1.15fr);
+  gap: 18px 28px;
+  align-items: center;
+}
+
+.transport-notice__command {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.transport-notice__command code {
+  display: block;
+  padding: 10px 12px;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.transport-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==================================================================
+   6. Stat tiles
+   ================================================================== */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 22px 0 0;
+}
+
+.stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 92px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  padding: 14px 16px;
+  overflow: hidden;
+  transition: border-color 0.14s ease;
+}
+
+.stat:hover {
+  border-color: var(--line-strong);
+}
+
+/* One hairline of reference brass along the top edge, so a row of tiles
+   reads as one instrument panel rather than as separate boxes. */
+.stat::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--series-ecliptic) 60%, transparent),
+    transparent 70%
+  );
+}
+
+/* A tile states one reading. `2020-2026` breaking at the dash reads as two
+   readings, so the line is kept whole. */
+.stat__value {
+  font-size: 27px;
+  font-weight: 660;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.stat__unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.stat__label {
+  margin-top: 5px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.stat__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  flex: none;
+  align-self: center;
+}
+
+/* ==================================================================
+   7. Provenance strip
+   ================================================================== */
+
+.provenance-strip {
+  margin: 12px 0 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+}
+
+.provenance-strip summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: baseline;
+  padding: 11px 16px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 620;
+  cursor: pointer;
+  border-radius: var(--radius-m);
+}
+
+.provenance-strip summary:hover {
+  background: var(--surface-2);
+}
+
+.provenance-strip__summary {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.provenance-strip__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px 18px;
+  padding: 0 16px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.provenance-strip__grid > div {
+  min-width: 0;
+  padding-top: 12px;
+}
+
+.provenance-strip__label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.provenance-strip code {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.provenance-strip__wide {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+}
+
+/* ==================================================================
+   8. The figure card
+   ================================================================== */
+
+/*
+ * One card, both pages. `.view` is Polar Vantage's canvas view and
+ * `.card-block` is EUI Sequence Web's SVG figure; they are the same object
+ * and are written here once so they cannot drift apart. The anatomy, top to
+ * bottom, is always:
+ *
+ *     head      what this view is, and the control that expands it
+ *     legend    the key, on its own strip
+ *     controls  everything that changes the view
+ *     stage     the drawing
+ *     readout   what the view currently says
+ *     foot      how to read it, and what it does not claim
+ *
+ * Every strip is edge to edge and divided by a hairline, so the card reads
+ * as an instrument face rather than as a stack of paragraphs.
+ */
+.view,
+.card-block {
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  margin: 0 0 22px;
+}
+
+.view__head,
+.card-block__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 20px clamp(16px, 2vw, 24px) 16px;
+}
+
+.view__head > div:first-child,
+.card-block__head > div:first-child {
+  min-width: 0;
+  flex: 1 1 420px;
+}
+
+.view__label,
+.card-block__label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--series-ecliptic);
+  margin: 0 0 8px;
+}
+
+.view__head h2,
+.card-block h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+
+.view__sub,
+.card-block__sub {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.6;
+  /* A measure, not the width of the card. Four columns of orbit data are
+     easier to read than a line of prose that crosses all four of them. */
+  max-width: 78ch;
+}
+
+.view__tools,
+.card-block__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.view__foot,
+.card-block__note {
+  margin: 0;
+  padding: 13px clamp(16px, 2vw, 24px) 16px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* --------------------------------------------------------- legend strip */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  align-items: center;
+}
+
+/* A section whose prose is shut until asked for.
+ *
+ * Both pages now have more explanation than a reader browsing observations
+ * wants standing open under every heading, so the heading itself is the
+ * toggle: the title stays, the paragraph goes away, and the caret says there
+ * is more. One rule set, because a second copy of a disclosure that looks
+ * almost the same is how two pages stop reading as one instrument. */
+.disclosure > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Drawn rather than borrowed, so it turns with the state and sits on the
+   heading's baseline instead of above it. */
+.disclosure > summary::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 5px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  color: var(--text-muted);
+  transform: translateY(-1px);
+  transition: transform 0.14s ease;
+}
+
+.disclosure[open] > summary::before {
+  transform: translateY(-1px) rotate(90deg);
+}
+
+.disclosure > summary h2 {
+  margin: 0;
+}
+
+/* A figure's own explainer. The head already has the padding, so the
+   disclosure only has to give the paragraph room under the title. */
+.figure-about > .card-block__sub,
+.figure-about > .view__sub {
+  margin-top: 9px;
+}
+
+.legend-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px clamp(16px, 2vw, 24px);
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+
+.legend__title {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.legend__note {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.legend__item:hover {
+  background: var(--surface-2);
+}
+
+.legend__item[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+
+.legend__key {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+  flex: none;
+}
+
+.legend__key--north {
+  background: var(--series-north);
+}
+
+.legend__key--south {
+  background: var(--series-south);
+}
+
+.legend__key--context {
+  background: linear-gradient(
+    to bottom,
+    var(--series-context-earth) 0 50%,
+    var(--series-context-stereo) 50% 100%
+  );
+  color: var(--text-muted);
+}
+
+.legend__key--rule {
+  border-radius: 0;
+  height: 0;
+  border-top: 2px dashed currentColor;
+  background: none;
+}
+
+.legend__key--brass {
+  color: var(--series-ecliptic);
+  background: var(--series-ecliptic);
+}
+
+.legend__key--rule.legend__key--brass {
+  background: none;
+}
+
+.legend__key--shade-north {
+  background: var(--pole-shade-north);
+  border-radius: 999px;
+}
+
+.legend__key--shade-south {
+  background: var(--pole-shade-south);
+  border-radius: 999px;
+}
+
+.legend__key--window {
+  background: linear-gradient(
+    to bottom,
+    var(--line-strong) 0 55%,
+    var(--text-primary) 55% 100%
+  );
+  opacity: 0.8;
+}
+
+.legend__key--outline {
+  background: none;
+  border: 1.5px solid var(--text-secondary);
+}
+
+.legend__key--circle {
+  border-radius: 999px;
+}
+
+.legend__key--square {
+  border-radius: 2px;
+}
+
+.legend__count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  font-weight: 450;
+}
+
+/* ------------------------------------------------------- controls strip */
+
+/*
+ * One control bar for every figure on either page: a sunken strip under the
+ * key, with each cluster of controls behind its own mono label. A reader who
+ * has found the zoom on one figure has found it on all five.
+ */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px clamp(16px, 2vw, 24px);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.controls__group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.controls__group--grow {
+  flex: 1 1 260px;
+  min-width: 220px;
+}
+
+.controls__label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.controls__output {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  min-width: 9ch;
+}
+
+.controls__output--zoom {
+  min-width: 5ch;
+  text-align: right;
+}
+
+/* The hint belongs to the cluster of controls it explains, so it sits at the
+   end of that cluster rather than at the end of the bar. */
+.controls__hint,
+.figure-tools__hint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.controls input[type="range"] {
+  flex: 1 1 160px;
+  min-width: 140px;
+  max-width: 420px;
+  accent-color: var(--accent);
+}
+
+/* ---------------------------------------------------------------- stage */
+
+.stage {
+  position: relative;
+  background: var(--surface-1);
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+}
+
+.chart-wrap {
+  position: relative;
+  padding: 14px clamp(12px, 1.6vw, 20px) 6px;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* --------------------------------------------------------- readout strip */
+
+/*
+ * What the view currently says, in the units the tables use. Both pages
+ * carry one, so it is one strip: mono, tabular, sunken, at the foot of the
+ * stage. `.cursor-readout` is EUI Sequence Web's - one per figure, because
+ * expanding one figure hides the other.
+ */
+.readout,
+.cursor-readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 24px;
+  padding: 11px clamp(16px, 2vw, 24px);
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.readout div,
+.cursor-readout div {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+}
+
+.readout b,
+.cursor-readout b {
+  color: var(--text-primary);
+  font-weight: 650;
+  margin-left: 7px;
+}
+
+.cursor-readout__idle {
+  color: var(--text-muted);
+}
+
+.cursor-readout__swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+
+/* ------------------------------------------------------- full screen */
+
+/*
+ * Expanded, one figure fills the window. The section is laid over the page
+ * rather than taken fullscreen itself, so the record dialog, the toast and
+ * the hub pill are still rendered; each page then rebuilds its drawing at
+ * the new size, which is what turns the extra room into axis length.
+ *
+ * It stops short of the dock rather than covering it, so the sequence in
+ * hand can still be opened, loaded or let go of from full screen.
+ */
+.view--expanded,
+.card-block--expanded {
+  position: fixed;
+  inset: 0 0 var(--dock-space, 0px) 0;
+  z-index: 45;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--surface-1);
+}
+
+.view--expanded .view__head,
+.card-block--expanded .card-block__head {
+  padding-top: 14px;
+  padding-bottom: 12px;
+}
+
+/* Prose is what the extra room is being taken from. */
+.view--expanded .view__sub,
+.view--expanded .view__foot,
+.card-block--expanded .card-block__sub,
+.card-block--expanded .card-block__note,
+.card-block--expanded .panel-figure__caption {
+  display: none;
+}
+
+.view--expanded .stage,
+.card-block--expanded .chart-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.stage[data-fill] canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+html.is-expanded,
+html.is-expanded body {
+  overflow: hidden;
+}
+
+/* Nothing scrolls under the expanded figure, so the reserved room is not
+   needed; the dock itself is lifted over it. */
+html.is-expanded body {
+  padding-bottom: 0;
+}
+
+html.is-expanded .dock {
+  z-index: 55;
+}
+
+/* ==================================================================
+   9. Chart marks
+   ================================================================== */
+
+/* Stacked explorer panels sharing one time axis. */
+
+.panels {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.panel-figure {
+  margin: 0;
+}
+
+.panel-figure__caption {
+  margin: -2px 0 4px;
+  padding-left: 64px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.chart .zero-line {
+  stroke: var(--line-strong);
+  stroke-width: 0.8;
+}
+
+.chart .band {
+  fill: var(--series-north);
+  opacity: 0.055;
+}
+
+.chart .band[data-direction="south"] {
+  fill: var(--series-south);
+}
+
+.chart .population {
+  stroke: var(--text-muted);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  fill: none;
+  opacity: 0.45;
+}
+
+.chart .orbit-line {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 1.2;
+  opacity: 0.75;
+}
+
+.chart .orbit-line[data-kind="earth"] {
+  stroke: var(--series-context-earth);
+  opacity: 0.9;
+}
+
+.chart .orbit-line[data-kind="stereo"] {
+  stroke: var(--series-context-stereo);
+  stroke-dasharray: 5 4;
+  opacity: 0.9;
+}
+
+.chart .stem {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  fill: none;
+  opacity: 0.5;
+}
+
+/* The context toggle hides the population and the orbit track together. */
+.panels[data-context="off"] .context {
+  display: none;
+}
+
+.chart .axis-line {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.chart .grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart .threshold-line {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.chart .tick-label {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-family: var(--font-sans);
+}
+
+.chart .axis-title {
+  fill: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+}
+
+.chart .point {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+  transition: opacity 0.15s ease;
+  cursor: pointer;
+}
+
+.chart .point[data-direction="north"] {
+  fill: var(--series-north);
+}
+
+.chart .point[data-direction="south"] {
+  fill: var(--series-south);
+}
+
+.chart .point[data-dim="true"] {
+  opacity: 0.12;
+}
+
+.chart .point[data-active="true"] {
+  stroke: var(--text-primary);
+  stroke-width: 2.5;
+}
+
+/* Hovering a mark in one panel raises the same sequence in all of them. */
+.chart .point[data-hover="true"] {
+  r: 6;
+  stroke: var(--text-primary);
+}
+
+.chart .hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+/*
+ * The FSI pages distinguish a complete polar sequence from one that only
+ * crosses the threshold: filled for complete, hollow for crossing, colour
+ * still carrying the pole.
+ */
+.chart .point[data-status="crossing"] {
+  fill: none;
+  stroke-width: 1.8;
+}
+
+.chart .point[data-status="crossing"][data-direction="north"] {
+  stroke: var(--series-north);
+}
+
+.chart .point[data-status="crossing"][data-direction="south"] {
+  stroke: var(--series-south);
+}
+
+.chart .point[data-status="crossing"][data-active="true"],
+.chart .point[data-status="crossing"][data-hover="true"] {
+  stroke: var(--text-primary);
+}
+
+/* ==================================================================
+   10. Hover chips
+   ================================================================== */
+
+/* One hover chip for every browser.
+ *
+ * The content is always the same five things in the same order, so a reader
+ * moving between pages reads them in the same place: the quantity this panel
+ * plots, the colour key with what the mark is, the sequence identifier, when
+ * it started, and how much of it there is. `__value` is the only line the eye
+ * is meant to land on; everything below it is supporting detail.
+ *
+ * Placement is `left`/`top` at the mark plus a transform, so the script only
+ * has to clamp one coordinate to keep an edge sequence readable. The flip
+ * attribute moves the chip below a mark that sits too near the top to have
+ * room above it. The canvas pages keep their own placement - a canvas has no
+ * per-mark element to hang a transform off - but not their own surface.
+ */
+.tooltip,
+.canvas-tip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 12;
+  min-width: 160px;
+  max-width: 270px;
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-pop);
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.tooltip {
+  transform: translate(-50%, calc(-100% - 12px));
+}
+
+.tooltip[data-flip="below"] {
+  transform: translate(-50%, 14px);
+}
+
+.tooltip[data-visible="true"] {
+  opacity: 1;
+}
+
+.tooltip__value,
+.canvas-tip strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+/* The colour key, drawn the way the legend beside the plot draws it, so the
+ * chip and the legend are read as the same key. Pages that encode a second
+ * distinction in the mark shape pass that shape through as a modifier. */
+.tooltip__key {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.tooltip__key--circle {
+  border-radius: 999px;
+}
+
+.tooltip__key--square {
+  border-radius: 2px;
+}
+
+/* The sequence identifier. Long enough to need wrapping, and the one line a
+ * reader may want to compare character by character with the table. */
+.tooltip__id {
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.tooltip__line {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================================================================
+   11. Mission figure grid
+   ================================================================== */
+
+.figure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.figure-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.figure-card__button {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: #ffffff;
+  cursor: zoom-in;
+  display: block;
+  width: 100%;
+  line-height: 0;
+}
+
+.figure-card__button img {
+  width: 100%;
+  height: auto;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.figure-card__button:hover img {
+  transform: scale(1.012);
+}
+
+.figure-card__body {
+  padding: 11px 14px 13px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.figure-card__title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.figure-card__caption {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+dialog.figure-dialog {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  padding: 0;
+  width: min(1500px, 96vw);
+  max-width: 96vw;
+  max-height: 94vh;
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+}
+
+dialog.figure-dialog::backdrop {
+  background: rgba(6, 6, 6, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.figure-dialog__body {
+  overflow: auto;
+  max-height: calc(94vh - 74px);
+  background: #ffffff;
+  padding: 10px;
+}
+
+.figure-dialog__body img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* ==================================================================
+   12. Filter bar
+   ================================================================== */
+
+/*
+ * The filter bar rides under the navigation strip rather than under the top
+ * of the window, and the table head then rides under the filter bar - the
+ * three sticky layers are stacked deliberately so that no one of them hides
+ * another. `--filterbar-h` is measured and written by the page, because the
+ * bar wraps onto a different number of rows at different widths.
+ */
+/*
+ * The controls ride under the navigation strip. The heading sits outside the
+ * sticky element and is left to scroll away, because a reader who has
+ * reached the catalogue knows what it is - and because a sticky element can
+ * only stick inside its own parent, which is the page column, not the bar.
+ */
+.filterbar {
+  position: sticky;
+  top: var(--nav-h);
+  z-index: 20;
+  margin: 0 0 4px;
+  background: color-mix(in srgb, var(--surface-0) 94%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: calc(var(--nav-h) + 4px);
+}
+
+.filterbar__heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px 20px;
+  align-items: baseline;
+  margin: 26px 0 12px;
+  scroll-margin-top: calc(var(--nav-h) + 14px);
+}
+
+.filterbar__heading h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.filterbar__heading > p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+/*
+ * Two deliberate rows rather than one long wrap: what is being browsed on
+ * the first, and how it is narrowed on the second. The old bar flowed every
+ * field into one line and let the widest one shove the rest around, so the
+ * same control sat somewhere different at every window width.
+ */
+.filterbar__inner {
+  display: grid;
+  gap: 10px 14px;
+  padding: 12px 0 13px;
+}
+
+.filterbar__primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.filterbar__primary .field--search {
+  flex: 1 1 260px;
+  min-width: 190px;
+}
+
+/* Everything from the count rightwards is about the result set rather than
+   about narrowing it, so it sits at the far end of the row. */
+.filterbar__primary .result-count {
+  margin-left: auto;
+  padding-bottom: 8px;
+}
+
+.field--products .checkset {
+  padding-top: 1px;
+}
+
+
+.filterbar__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: 10px 14px;
+}
+
+.segmented {
+  min-width: 0;
+}
+
+/* A field stretches its control to the column; a row of three buttons should
+   still be only as wide as the three buttons. */
+.field > .segmented {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.result-count {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.result-count strong {
+  color: var(--text-primary);
+}
+
+/* ==================================================================
+   13. Results
+   ================================================================== */
+
+main {
+  padding: 20px 0 60px;
+  scroll-margin-top: calc(var(--nav-h) + 14px);
+}
+
+.results-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px 24px;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+
+.results-heading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.results-heading > p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+  contain-intrinsic-size: 380px;
+  content-visibility: auto;
+  transition: border-color 0.14s ease, transform 0.14s ease,
+    box-shadow 0.14s ease;
+}
+
+.card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-raised);
+}
+
+.card__media {
+  position: relative;
+  display: block;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: var(--surface-sunk);
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s ease;
+}
+
+.card__media:hover img {
+  transform: scale(1.03);
+}
+
+.card__media--empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: center;
+  padding: 12px;
+}
+
+/* The product tag. It is pinned into the corner of a card's image, but the
+   same tag is used inline in Polar Vantage's dock, so the pinning belongs to
+   the image rather than to the tag. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 660;
+  letter-spacing: 0.02em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.72);
+  color: #ffffff;
+  backdrop-filter: blur(3px);
+}
+
+.badge__key {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* The mark on a card is the product mark, so it takes the same two shapes as
+   the one in the chips, the table, the dock and the tooltip: a circle for a
+   normal-disk product, a square for an occulter. The bare .badge__key above
+   keeps its square for the three retired browsers, whose badge states a pole
+   rather than a product. */
+.badge__key--circle {
+  border-radius: 999px;
+}
+
+.badge__key--square {
+  border-radius: 2px;
+}
+
+.badge--north .badge__key {
+  background: var(--series-north);
+}
+
+.badge--south .badge__key {
+  background: var(--series-south);
+}
+
+.card__media .badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.rank {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.62);
+  color: #f2f2f0;
+}
+
+.card__body {
+  padding: 12px 14px 4px;
+  flex: 1 1 auto;
+}
+
+.card__title {
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.card__meta {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* Two by two rather than four across: `31 h 48 min` and `0.580 AU` are
+   readings, and a reading that wraps mid-unit is harder to read than one
+   more row. */
+.card__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+  margin: 12px 0 0;
+}
+
+.card__stats div {
+  min-width: 0;
+}
+
+.card__stats dt {
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card__stats dd {
+  margin: 1px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.card__soop {
+  margin: 10px 0 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card__actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px 14px;
+}
+
+.card__actions .btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+/* ----------------------------------------------------------------- table */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-card);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+/* Free text is the only thing in the catalogue that can be arbitrarily long,
+   and it must not push the actions off the end of the row. The record states
+   it in full. */
+td.text,
+th.text {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+  font-size: 10.5px;
+  font-weight: 680;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-secondary);
+  z-index: 1;
+  box-shadow: inset 0 -1px 0 var(--line-strong);
+}
+
+/* The unit under the quantity rather than beside it: a column of
+   four-character numbers should not be as wide as `Distance (au)`. */
+.th__unit {
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tbody tr {
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+tbody tr:hover {
+  background: var(--surface-2);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ==================================================================
+   14. Record dialog
+   ================================================================== */
+
+dialog.detail {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  padding: 0;
+  width: min(1180px, 94vw);
+  max-width: 94vw;
+  max-height: 92vh;
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+}
+
+dialog.detail::backdrop {
+  background: rgba(6, 6, 6, 0.68);
+  backdrop-filter: blur(3px);
+}
+
+.detail__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.detail__title {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail__subtitle {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.detail__nav {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex: none;
+}
+
+.detail__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+  gap: 0;
+  overflow: auto;
+  max-height: calc(92vh - 74px);
+}
+
+.detail__figure {
+  margin: 0;
+  background: var(--surface-sunk);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.detail__figure img {
+  max-width: 100%;
+  max-height: min(70vh, 720px);
+  border-radius: var(--radius-s);
+  display: block;
+}
+
+.detail__side {
+  padding: 16px 18px 20px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+
+.detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.detail__section-title {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin: 18px 0 7px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+
+/*
+ * Each reading is a label over its value, and the readings are laid out in
+ * as many equal columns as the panel has room for. Sizing the label column
+ * to its content instead let one long label - `Latitude start / end` - take
+ * the width and squeeze every value on the page into a one-word column.
+ */
+.kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.kv > div {
+  min-width: 0;
+}
+
+.kv dt {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.kv dd {
+  margin: 1px 0 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Without imagery the record is a single column of facts. */
+/* ------------------------------------------------- the pinned record layout
+ *
+ * A record is a picture, a row of actions, and a page of readings. Letting
+ * the whole dialog scroll meant that reading down to the provenance took the
+ * frame and every button off the screen - so checking what a sequence *is*
+ * and then acting on it was two scrolls in opposite directions.
+ *
+ * So the dialog is a column of fixed parts with exactly one scroller in it:
+ * the head, the frame and the actions hold their place, and the readings
+ * move under them. `dialog[open]` is what carries the flex, because a closed
+ * dialog must keep the browser's own `display: none`.
+ *
+ * Opt-in by class rather than applied to every `.detail`: the three retired
+ * product browsers share this stylesheet and their templates have no
+ * `.detail__readings` to scroll, so they keep the layout they were built
+ * with. */
+dialog.detail--pinned[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+/* No magic head height to subtract: the head takes what it needs, wrapped
+   title and all, and the body takes the rest. */
+.detail--pinned .detail__head {
+  flex: none;
+}
+
+.detail--pinned .detail__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
+}
+
+.detail--pinned .detail__figure {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* The frame is contained rather than clipped: it shrinks to the height it is
+   given instead of scrolling out of one. */
+.detail--pinned .detail__figure img {
+  min-height: 0;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.detail--pinned .detail__figure figcaption {
+  flex: none;
+}
+
+/* The padding moves off the column and onto its two children, so the
+   scrollbar runs down the edge of the dialog rather than inset from it. */
+.detail--pinned .detail__side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+
+.detail--pinned .detail__pinned {
+  flex: none;
+  padding: 16px 18px 0;
+}
+
+.detail--pinned .detail__readings {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 18px 20px;
+}
+
+/* The scroller is focusable, so the readings can be paged with the keyboard
+   without first tabbing through every action. */
+.detail--pinned .detail__readings:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The first section title sits directly under the actions and does not need
+   the separation it needs between sections. */
+.detail--pinned .detail__readings > .detail__section-title:first-child {
+  margin-top: 0;
+}
+
+.detail__body--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.detail__body--wide .detail__side {
+  border-left: 0;
+}
+
+.detail__intervals {
+  margin: 0 0 4px;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.detail__intervals li {
+  margin: 2px 0;
+}
+
+td[data-status="crossing"] {
+  color: var(--warn);
+}
+
+td[data-status="complete"] {
+  color: var(--text-secondary);
+}
+
+/* ==================================================================
+   15. Selection dock
+   ================================================================== */
+
+/*
+ * The one sequence a reader has picked, held at the bottom of the window
+ * while the page above it goes on being scrolled, filtered and zoomed.
+ * Polar Vantage and EUI Sequence Web both carry one, so it is written here
+ * once. What each page puts in it stays with that page: the two docks do not
+ * hold the same readings.
+ */
+.dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--surface-1) 94%, transparent);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  border-top: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-pop);
+}
+
+.dock__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 26px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.dock__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 250px;
+}
+
+/* Which product is held, in the same key as the legend, the filter chips,
+   the table and the marks: colour for the product, shape for the on-disk /
+   occulted split. */
+.dock__product {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  min-width: 96px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.dock__key {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+  flex: none;
+}
+
+.dock__key--square {
+  border-radius: 2px;
+}
+
+.dock__title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.dock__meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.dock__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  margin: 0;
+  flex: 1 1 320px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dock__stats div {
+  display: flex;
+  gap: 7px;
+}
+
+.dock__stats dt {
+  color: var(--text-muted);
+}
+
+.dock__stats dd {
+  margin: 0;
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.dock__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ==================================================================
+   16. Toast, footer, utilities
+   ================================================================== */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--dock-space, 0px) + 26px);
+  transform: translate(-50%, 12px);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow-pop);
+  padding: 11px 16px;
+  font-size: 13px;
+  max-width: min(520px, 88vw);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 60;
+}
+
+.toast[data-visible="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast[data-tone="warn"] {
+  border-left-color: var(--warn);
+}
+
+.toast[data-tone="success"] {
+  border-left-color: var(--good);
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  background: var(--surface-1);
+  padding: 30px 0 44px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+footer h2 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+footer p {
+  margin: 0;
+  max-width: 58ch;
+}
+
+.footer__grid {
+  display: grid;
+  gap: 22px 38px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ==================================================================
+   17. Responsive
+   ================================================================== */
+
+@media (max-width: 1080px) {
+  .view__head,
+  .card-block__head {
+    flex-direction: column;
+  }
+
+  /* The basis is a width in a row and a height in a column, so the column
+     has to be told to size to its content instead. */
+  .view__head > div:first-child,
+  .card-block__head > div:first-child {
+    flex: 0 1 auto;
+  }
+
+  .view__tools,
+  .card-block__tools {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 860px) {
+  :root {
+    --nav-h: 46px;
+  }
+
+  .masthead__actions {
+    padding-top: 0;
+  }
+
+  .transport-notice__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail--pinned .detail__body {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  /* Stacked, the frame takes a third of the window and the readings keep the
+     rest. The alternative - letting the picture have its natural height -
+     pushes every action off a phone screen, which is the thing this layout
+     exists to prevent. */
+  .detail--pinned .detail__figure {
+    max-height: 32vh;
+  }
+
+  .detail__side {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .controls__hint,
+  .figure-tools__hint {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  body {
+    font-size: 14.5px;
+  }
+
+  /* Below this width the bar is taller than the results it filters. */
+  .filterbar {
+    position: static;
+  }
+
+  .stat {
+    min-height: 78px;
+  }
+
+  .stat__value {
+    font-size: 22px;
+  }
+
+  .dock__actions {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Below this width a heading and its aside are two lines, not two
+     columns: neither has room to be a column. */
+  .filterbar__heading,
+  .results-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .filterbar__primary .result-count {
+    margin-left: 0;
+    padding-bottom: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .product-nav__label {
+    display: none;
+  }
+
+  .provenance-strip summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+}
+
+/* A short window has too little room left over to give a third of it to a
+   bar of filters, however useful the bar is on a tall one. */
+@media (max-height: 780px) {
+  .filterbar {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .product-nav,
+  .filterbar,
+  .masthead__actions,
+  .card__actions,
+  .chart-wrap,
+  .controls,
+  .legend,
+  .dock,
+  .toast {
+    display: none !important;
+  }
+
+  .masthead::before {
+    display: none;
+  }
+
+  .card {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+}
