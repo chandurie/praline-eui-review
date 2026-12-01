@@ -1075,6 +1075,16 @@
 
   /* Time ticks that survive zooming: years across the whole mission, then
    * quarters, months, and days as the window closes in. */
+  /* A zoomed window must never be undated: its first tick names the year,
+   * and so does any tick on 1 January. Every other tick stays short. */
+  function withYear(ticks) {
+    if (ticks.length && !/^\d{4}$/.test(ticks[0].label) &&
+        !/ \d{4}$/.test(ticks[0].label)) {
+      ticks[0].label += " " + new Date(ticks[0].t).getUTCFullYear();
+    }
+    return ticks;
+  }
+
   function timeTicks(low, high) {
     var out = [];
     var span = high - low;
@@ -1105,7 +1115,7 @@
           year += 1;
         }
       }
-      return out;
+      return withYear(out);
     }
     step = span > 60 * 86400000 ? 10 : (span > 14 * 86400000 ? 2 : 1);
     stamp = Date.UTC(year, start.getUTCMonth(), start.getUTCDate());
@@ -1114,12 +1124,15 @@
         day = new Date(stamp);
         out.push({
           t: stamp,
-          label: MONTHS[day.getUTCMonth()] + " " + day.getUTCDate()
+          label: MONTHS[day.getUTCMonth()] + " " + day.getUTCDate() +
+            (day.getUTCMonth() === 0 && day.getUTCDate() === 1
+              ? " " + day.getUTCFullYear()
+              : "")
         });
       }
       stamp += step * 86400000;
     }
-    return out;
+    return withYear(out);
   }
 
   function svgNode(name, attributes) {

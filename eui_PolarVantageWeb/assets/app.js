@@ -1133,6 +1133,16 @@
 
   /* Time ticks that survive zooming: years while the whole mission is in
    * view, then quarters, months, and days as the window closes in. */
+  /* A zoomed window must never be undated: its first tick names the year,
+   * and so does any tick on 1 January. Every other tick stays short. */
+  function withYear(ticks) {
+    if (ticks.length && !/^\d{4}$/.test(ticks[0].label) &&
+        !/ \d{4}$/.test(ticks[0].label)) {
+      ticks[0].label += " " + new Date(ticks[0].t).getUTCFullYear();
+    }
+    return ticks;
+  }
+
   function timeTicks(lo, hi) {
     var out = [];
     var span = hi - lo;
@@ -1163,7 +1173,7 @@
           year += 1;
         }
       }
-      return out;
+      return withYear(out);
     }
     step = span > 60 * DAY_MS ? 10 : (span > 14 * DAY_MS ? 2 : 1);
     ms = Date.UTC(year, start.getUTCMonth(), start.getUTCDate());
@@ -1172,12 +1182,15 @@
         day = new Date(ms);
         out.push({
           t: ms,
-          label: MONTHS[day.getUTCMonth()] + " " + day.getUTCDate()
+          label: MONTHS[day.getUTCMonth()] + " " + day.getUTCDate() +
+            (day.getUTCMonth() === 0 && day.getUTCDate() === 1
+              ? " " + day.getUTCFullYear()
+              : "")
         });
       }
       ms += step * DAY_MS;
     }
-    return out;
+    return withYear(out);
   }
 
   /* ------------------------------------------------------- product chips */
@@ -2533,30 +2546,33 @@
       g.lineWidth = hovered ? 1.6 : 1;
       /* Everything steps back once one field is held, so the held one has
          something to stand out from. */
-      g.globalAlpha = hovered ? 0.85 : (state.selected ? 0.2 : 0.34);
+      g.globalAlpha = hovered ? 0.85 : (state.selected ? 0.08 : 0.34);
       strokeFootprint(spot);
       g.globalAlpha = 1;
     }
 
     if (chosen !== null) {
-      /* Three passes, outermost first: a casing in the page's own ink so the
-         edge reads against neighbours of the same hue, the product colour on
-         top so the field still says which product it is, and a wash inside
-         so the field reads as an area rather than an outline. */
-      g.strokeStyle = C.ink;
-      g.lineWidth = 4.5;
-      g.globalAlpha = 0.85;
-      strokeFootprint(chosen);
-      g.strokeStyle = candidateColour(chosen.item);
-      g.lineWidth = 2.2;
-      g.globalAlpha = 1;
-      strokeFootprint(chosen);
+      /* Four passes, outermost first: a halo in the page's own surface, so
+         the edge reads light-dark-colour against any crowd of neighbours; a
+         casing in the page's ink; the product colour on top so the field
+         still says which product it is; and a wash inside so the field reads
+         as an area rather than an outline. The neighbours have already
+         stepped back to a trace, so this is the one field left standing. */
       if (chosen.box) {
         g.fillStyle = candidateColour(chosen.item);
-        g.globalAlpha = 0.22;
+        g.globalAlpha = 0.3;
         g.fillRect(chosen.x, chosen.y, chosen.w, chosen.h);
       }
       g.globalAlpha = 1;
+      g.strokeStyle = C.surface;
+      g.lineWidth = 8;
+      strokeFootprint(chosen);
+      g.strokeStyle = C.ink;
+      g.lineWidth = 4.5;
+      strokeFootprint(chosen);
+      g.strokeStyle = candidateColour(chosen.item);
+      g.lineWidth = 2.2;
+      strokeFootprint(chosen);
     }
 
     drawText(g, "the criterion, drawn: a field clears the circle", 16, 20,
