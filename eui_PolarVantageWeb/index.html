@@ -151,9 +151,8 @@
       <div>
         <h2>What is on this page</h2>
         <p>
-          One entry per published Goal&nbsp;2 polar candidate, across every EUI
-          product that has one. The four views are four projections of the same
-          inventory, not four datasets:
+          One entry per polar candidate, across every EUI product that has
+          one. The four views show the same candidates four ways:
         </p>
         <ul>
           <li><strong>Orbit deck</strong> &mdash; where the spacecraft was, in three dimensions.</li>
@@ -182,15 +181,10 @@
         </p>
 
         <p>
-          Every view zooms, with the buttons in its control bar or by
-          pinching, or holding &#8984;/ctrl while scrolling, over the view
-          itself &mdash; a plain scroll is left to the page. Drag to pan, and
-          double-click the background to return to the resting view. Zooming
-          narrows what the axes span rather than scaling the picture, so
-          marks keep their size and crowded candidates come apart far enough
-          to hover and click one at a time.
-          <strong>Full screen</strong> gives one view the whole window, where
-          a plain scroll zooms it; <kbd>Esc</kbd> leaves it.
+          Zoom any view with its buttons, a pinch, or &#8984;/ctrl-scroll;
+          drag to pan; double-click to reset. Marks keep their size, so
+          crowded candidates come apart. <strong>Full screen</strong> gives
+          one view the whole window; <kbd>Esc</kbd> leaves it.
         </p>
       </div>
       <div>
@@ -199,14 +193,11 @@
           <li>Start JHelioviewer and leave it running.</li>
           <li>
             Select a candidate, then press <strong>Open in JHelioviewer</strong>
-            in the dock. The page broadcasts a SAMP
-            <code>jhv.load.state</code> message and reports when the
-            application confirms the load.
+            in the dock. The page tells you when JHelioviewer has loaded it.
           </li>
           <li>
-            Press <strong>Open in browser</strong> to hand the same sequence to
-            the unified sequence browser in polar mode, which carries the
-            cached first frame and family-specific classifier detail.
+            <strong>Open in browser</strong> shows the same sequence in EUI
+            sequences, with its first frame and full record.
           </li>
         </ol>
         <p data-transport="public" hidden>
@@ -228,8 +219,7 @@
         <ul>
           <li>Candidates: <code>eui_PolarSequenceCatalogue.csv</code></li>
           <li>Orbit track: 3 538 daily ephemeris rows</li>
-          <li>Frame check residual: <code>0.010&deg;</code></li>
-          <li>Generated: <code>2026-12-01T23:15:56+00:00</code></li>
+          <li>Generated: <code>2026-12-01T23:27:10+00:00</code></li>
           <li>Bundled JHelioviewer states: 792</li>
           <li>
             Related index:
@@ -237,17 +227,14 @@
           </li>
         </ul>
         <p>
-          This page reclassifies nothing. Every candidate, rank, pole, and
-          polar window is read from the generated tables; the only values
-          computed here are coordinate rotations of the tracked geometry file
-          and two unit conversions.
+          Candidates and polar windows come from the inventory tables; this
+          page only redraws them.
         </p>
         <p class="caution">
-          <strong>HRI EUV open-filter data starting from 2024-08-01
-          is not usable.</strong> The <code>hrieuvopn</code> polar campaigns
-          from that date carry a light leak. The sequences are listed here:
-          they were observed, they are in the release. Advised not to use
-          them.
+          <strong>HRI EUV open-filter data (<code>hrieuvopn</code>) from
+          2024-08-01 on carry a light leak and should not be
+          used.</strong>
+          They stay listed because they are part of the release.
         </p>
       </div>
     </div>
@@ -640,7 +627,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" data-visible="false"></div>
 
 <script id="sequence-data" type="application/json">{
- "generated": "2026-12-01T23:15:56+00:00",
+ "generated": "2026-12-01T23:27:10+00:00",
  "title": "Solar Orbiter / EUI - polar vantage",
  "coverage": {
   "start": "2021-09-14",

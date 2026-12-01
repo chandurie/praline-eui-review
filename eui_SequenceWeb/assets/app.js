@@ -3322,8 +3322,8 @@
     }
     if (el.populationProvenance) {
       el.populationProvenance.textContent = state.population === "polar"
-        ? "polar candidates — generated catalogue; no reclassification"
-        : "all sequences — no selection";
+        ? "polar candidates"
+        : "all sequences";
     }
     el.pageStatus.textContent = "Page " + formatCount(state.page + 1) +
       " of " + formatCount(pageCount());
@@ -3953,10 +3953,7 @@
         name.textContent = table.csv;
         line.appendChild(name);
         line.appendChild(
-          document.createTextNode(
-            " · " + formatCount(table.rows) + " rows · " +
-            String(table.sha256).slice(0, 12) + "…"
-          )
+          document.createTextNode(" · " + formatCount(table.rows) + " rows")
         );
         el.provenanceSources.appendChild(line);
       });
