@@ -19,8 +19,8 @@
   var sequences = payload.sequences || [];
   /* HRI EUV short observations are a seventh track. Their rows ride in the
    * same list under their own product key, so every lane, chip and explorer
-   * series treats them as it treats a product. Most are flare-trigger
-   * frames, so their First frame filter opens on complete images. */
+   * series treats them as it treats a product. Many are truncated by
+   * recoding, so their Image filter opens on complete ones. */
   var SHORT_PRODUCT = "hrieuv-shorts";
   var SHORT_DEFAULT_FRAMES = "complete";
   var polarAvailable = Boolean(payload.polar && payload.polar.available);
@@ -266,41 +266,52 @@
     return item.product === SHORT_PRODUCT;
   }
 
-  /* One vocabulary for what a short observation's first frame holds, the
-   * same words in the filter, the card flag, the record, the tooltip and
-   * the help panel's definitions. */
+  /* One vocabulary for what a short observation's frames hold, the same
+   * words in the filter, the card flag, the record, the tooltip and the
+   * help panel's definitions. The class is the catalogue's, read from the
+   * recoding headers of every frame. */
   var IMAGERY_LABELS = {
-    complete: "Complete image",
-    sparse: "Sparse flare trigger",
-    empty: "Empty flare trigger",
-    unknown: "Not measured"
+    complete: "Complete",
+    sparse: "Sparse",
+    empty: "Empty"
   };
 
   function imageryLabel(item) {
-    return IMAGERY_LABELS[item.imagery] || IMAGERY_LABELS.unknown;
+    return IMAGERY_LABELS[item.imagery] || "-";
   }
 
-  /* What a reader cannot tell from the picture: that it is a flare-trigger
-   * frame, or that there is no picture because the frame is empty. */
+  /* What a reader cannot tell from the picture: that pixels below the
+   * recoding floor were not sent, or that there is no picture at all. */
   function imageryNote(item) {
     if (!isShort(item)) {
       return "";
     }
     if (item.imagery === "empty") {
-      return "First frame empty: the flare trigger recorded nothing.";
+      return "Empty: no pixel rose above the recoding floor, so the files " +
+        "hold no data.";
     }
     if (item.imagery === "sparse") {
-      /* A count, not a percentage: a trigger frame can carry a handful of
+      if (!item.finiteFraction) {
+        return "Sparse: this first frame is empty; later frames keep " +
+          "pixels above the recoding floor.";
+      }
+      /* A count, not a percentage: a sparse frame can carry a handful of
          pixels out of four million, which any rounded share reads as 0. */
       var total = (item.naxis1 || 0) * (item.naxis2 || 0);
       var sent = total
         ? " (" + formatCount(Math.round(item.finiteFraction * total)) +
-          " of " + formatCount(total) + " pixels)"
+          " of " + formatCount(total) + " pixels sent)"
         : "";
-      return "Sparse flare trigger: only the brightest pixels were sent to " +
-        "the ground" + sent + "; the rest of the frame is empty.";
+      return "Sparse: pixels below the recoding floor were not sent" + sent +
+        "; the rest of the frame is empty.";
     }
     return "";
+  }
+
+  function mosaicText(item) {
+    return item.mosaicPointings
+      ? "Mosaic of " + formatCount(item.mosaicPointings) + " pointings"
+      : "";
   }
 
   /* A short observation's spacing is often uneven by design - four frames
@@ -2290,7 +2301,8 @@
    * nothing. This page must never report an absence nobody established. */
   function shortSummary(item) {
     if (isShort(item)) {
-      return "First frame: " + imageryLabel(item);
+      return [mosaicText(item), "Image: " + imageryLabel(item)]
+        .filter(Boolean).join(" · ");
     }
     var status = item.shortStatus || "unknown";
     if (status === "concurrent") {
@@ -3186,10 +3198,13 @@
         imageryNote(item);
     }
     var flag = media.querySelector(".card__flag");
-    if (isShort(item) &&
-        (item.imagery === "sparse" || item.imagery === "empty")) {
+    var flags = !isShort(item) ? [] : [
+      item.mosaicPointings ? "Mosaic" : "",
+      item.imagery === "complete" ? "" : imageryLabel(item)
+    ].filter(Boolean);
+    if (flags.length) {
       flag.hidden = false;
-      flag.textContent = imageryLabel(item);
+      flag.textContent = flags.join(" · ");
     }
     media.addEventListener("click", function () {
       openDetail(item.id);
@@ -3282,7 +3297,7 @@
         (total === sequences.length
           ? ""
           : " (of " + formatCount(sequences.length) + ")");
-    /* The First frame default is a filter the reader did not choose. What it
+    /* The Image default is a filter the reader did not choose. What it
        alone hides is offered back where it would otherwise mislead: a
        search that finds nothing, or finds less than is there. */
     if (el.framesReveal) {
@@ -3290,7 +3305,7 @@
       el.framesReveal.hidden = !hidden ||
         (!state.search.trim() && total !== 0);
       el.framesReveal.textContent = "Show " + formatCount(hidden) +
-        " more with any first frame";
+        " more with any image";
     }
     if (el.populationProvenance) {
       el.populationProvenance.textContent = state.population === "polar"
@@ -3377,7 +3392,7 @@
          Sun. What the frame is, and whether one exists at all, is in the
          record's own Provenance section. The caption is kept for what a
          reader cannot work out by looking: an empty frame, and a short
-         observation's flare-trigger frame, which looks like a dark Sun. */
+         observation's sparse frame, which looks like a dark Sun. */
       el.detailCaption.textContent = imageryNote(item);
       el.detailCaption.hidden = !el.detailCaption.textContent;
     } else {
@@ -3511,7 +3526,10 @@
 
     var shortRows = isShort(item)
       ? [
-        ["First frame", imageryLabel(item)],
+        ["Image", imageryLabel(item)],
+        ["Mosaic", mosaicText(item) || "No"],
+        ["Recoding floor", item.reclow === undefined ? "-" :
+          formatCount(item.reclow)],
         ["Compression", item.compress]
       ]
       : [
@@ -3685,7 +3703,10 @@
       ["Exposure", formatNumber(item.xposureS, 2) + " s"]
     ];
     if (isShort(item)) {
-      rows.push(["First frame", imageryLabel(item)]);
+      rows.push(["Image", imageryLabel(item)]);
+      if (item.mosaicPointings) {
+        rows.push(["Mosaic", mosaicText(item)]);
+      }
     }
     if (item.polar && item.polarMargin !== undefined) {
       rows.push([
@@ -4114,7 +4135,7 @@
     el.sort.value = state.sort;
     if (el.frames) {
       el.frames.value = state.frames;
-      /* Only the short track has a first frame to filter on. */
+      /* Only the short track has an image class to filter on. */
       el.framesField.hidden = state.population !== "all" ||
         !state.products[SHORT_PRODUCT];
     }

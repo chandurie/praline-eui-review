@@ -23,7 +23,7 @@ unprecedented latitudes by the EUI telescopes on Solar Orbiter.
 | `robots.txt`, `sitemap.xml`, `404.html`, `_headers` | Host files |
 
 It covers **3634 observing sequences**, **824 polar candidates**
-and **843429 EUI Level 2 frames**. Built 2026-12-01T18:15:13+00:00.
+and **843429 EUI Level 2 frames**. Built 2026-12-01T22:31:56+00:00.
 
 Every URL in the tree is relative, so it can be served from a domain root or
 from a sub-path without rebuilding.
